@@ -1,30 +1,56 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Phone, MapPin, MessageSquare, ArrowUp, ShieldAlert, QrCode, Copy, Check, X, ExternalLink } from "lucide-react";
+import { Phone, MapPin, MessageSquare, ArrowUp, ArrowUpRight, ShieldAlert, QrCode, Copy, Check, X, Maximize2, Luggage, Ticket, Clock3 } from "lucide-react";
+import styles from "./Footer.module.css";
 
 export const Footer: React.FC = () => {
-  const [copiedUpi, setCopiedUpi] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const [showQrModal, setShowQrModal] = useState(false);
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const whatsAppNumber = "917488202225";
-  const directWhatsAppUrl = `https://wa.me/${whatsAppNumber}?text=${encodeURIComponent(
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const qrButtonRef = useRef<HTMLButtonElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const upiId = "Q130365640@ybl";
+  const directWhatsAppUrl = `https://wa.me/917488202225?text=${encodeURIComponent(
     "Hello Maa Laxmi Travels, I want to inquire about Gopalganj bus tickets."
   )}`;
+  const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    "Maa Laxmi Travels, Maa Laxmi Complex, Banjari Pokhara, Shiv Mandir, Gopalganj, Bihar"
+  )}`;
 
-  const upiId = "Q130365640@ybl";
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
 
-  const handleCopyUpi = () => {
-    navigator.clipboard.writeText(upiId);
-    setCopiedUpi(true);
-    setTimeout(() => setCopiedUpi(false), 2000);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const trigger = qrButtonRef.current;
+    if (!showQrModal || !dialog) return;
+    dialog.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [showQrModal]);
+
+  const handleCopyUpi = async () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    try {
+      await navigator.clipboard.writeText(upiId);
+      setCopyState("copied");
+    } catch {
+      setCopyState("error");
+    }
+    copyTimerRef.current = setTimeout(() => setCopyState("idle"), 3000);
   };
 
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
   // Social Media Links
   const socialLinks = [
     {
@@ -63,255 +89,99 @@ export const Footer: React.FC = () => {
   ];
 
   return (
-    <footer className="bg-slate-950 text-slate-300 pt-16 pb-12 border-t border-slate-800 relative z-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-slate-800">
-          {/* Company Branding & Social Links */}
-          <div className="space-y-4">
-            <div className="flex items-center space-x-3">
-              <div className="relative w-12 h-12 shrink-0 rounded-xl overflow-hidden bg-white p-1 shadow-md border border-slate-200">
-                <Image
-                  src="/bus-ticket-logo.png"
-                  alt="Bus Ticket Logo"
-                  fill
-                  sizes="48px"
-                  className="object-contain"
-                />
-              </div>
-              <div>
-                <span className="font-black text-xl text-red-600 tracking-tight uppercase">
-                  MAA LAXMI TRAVELS
-                </span>
-                <p className="text-xs font-black text-red-600 tracking-wide mt-0.5">
-                  🙏 !! जय माता दी !! 🙏
-                </p>
-              </div>
-            </div>
-
-            {/* Social Media Link Icons */}
-            <div className="pt-1">
-              <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider block mb-2.5">
-                Connect With Us On Social Media
-              </span>
-              <div className="flex items-center space-x-2.5">
-                {socialLinks.map((item, idx) => (
-                  <a
-                    key={idx}
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Visit Maa Laxmi Travels on ${item.name}`}
-                    className={`w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 ${item.color} ${item.hoverBg} flex items-center justify-center transition-all duration-300 shadow-sm hover:scale-110 cursor-pointer group`}
-                    title={item.name}
-                  >
-                    {item.svg}
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Contact, PhonePe QR & WhatsApp */}
+    <footer id="contact" className={styles.footer} aria-label="Maa Laxmi Travels contact and information">
+      <div className={styles.container}>
+        <div className={styles.bookingStrip}>
           <div>
-            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-4">
-              Booking & Contact Number
-            </h4>
-            <ul className="space-y-3.5 text-sm">
-              <li className="flex items-start space-x-3">
-                <Phone className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
-                <div>
-                  <span className="text-xs text-slate-400 block">Mobile & Pay / PhonePe No.</span>
-                  <a href="tel:7488202225" className="text-white font-bold hover:text-red-400 text-base">
-                    7488202225
-                  </a>
-                </div>
-              </li>
-
-              <li className="flex items-start space-x-3">
-                <MessageSquare className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
-                <div>
-                  <span className="text-xs text-slate-400 block">WhatsApp Ticket Booking</span>
-                  <a
-                    href={directWhatsAppUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-emerald-400 hover:text-emerald-300 font-bold"
-                  >
-                    Chat on 7488202225 ➔
-                  </a>
-                </div>
-              </li>
-
-              {/* PhonePe / UPI QR Code Card */}
-              <li className="pt-2 border-t border-slate-800/80">
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2.5 shadow-md">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-1.5 text-xs font-bold text-purple-400">
-                      <QrCode className="w-4 h-4 text-purple-400" />
-                      <span>PhonePe / UPI QR Code</span>
-                    </div>
-
-                    <button
-                      onClick={handleCopyUpi}
-                      className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-950 text-purple-300 hover:bg-purple-900 border border-purple-800 transition flex items-center space-x-1 cursor-pointer"
-                      title="Copy UPI ID"
-                    >
-                      {copiedUpi ? (
-                        <>
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span className="text-emerald-400">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          <span>UPI ID</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Clickable Image to Zoom Modal */}
-                  <div
-                    onClick={() => setShowQrModal(true)}
-                    className="relative w-full h-36 bg-white rounded-xl overflow-hidden cursor-pointer group shadow-sm border border-slate-700 hover:border-purple-500 transition"
-                  >
-                    <Image
-                      src="/maa-laxmi-phonepe-qr.jpg"
-                      alt="Maa Laxmi Travels PhonePe UPI QR Code"
-                      fill
-                      sizes="220px"
-                      className="object-contain p-1 group-hover:scale-105 transition duration-300"
-                    />
-                    <div className="absolute inset-0 bg-slate-950/20 group-hover:bg-slate-950/0 transition flex items-center justify-center">
-                      <span className="text-[10px] font-extrabold bg-slate-950/80 text-white px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition shadow-md flex items-center gap-1">
-                        <ExternalLink className="w-3 h-3" />
-                        Click to Scan / Enlarge
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                    <span>UPI: <strong className="text-white font-sans">{upiId}</strong></span>
-                  </div>
-                </div>
-              </li>
-            </ul>
+            <p className={styles.eyebrow}><span className={styles.routeDot} /> LET’S GET YOU ON YOUR WAY</p>
+            <h2 className={styles.bookingTitle}>Your next journey <span>starts here.</span></h2>
+            <p className={styles.bookingDescription}>Routes, seats or bookings — we’re just a call away.</p>
           </div>
-
-          {/* Address & Office */}
-          <div>
-            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-4">
-              Office Location
-            </h4>
-            <div className="flex items-start space-x-3 text-sm">
-              <MapPin className="w-4 h-4 text-red-500 mt-1 shrink-0" />
-              <div className="text-slate-300 space-y-1">
-                <p className="font-bold text-white">Maa Laxmi Travels Office</p>
-                <p>Maa Laxmi Complex, Banjari Pokhara</p>
-                <p>Shiv Mandir, Gopalganj, Bihar</p>
-                <p className="text-xs text-orange-400 font-semibold pt-1">
-                  Prop. Raju Kumar Singh
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Important Information Banner Terms */}
-          <div>
-            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-4 flex items-center gap-1.5">
-              <ShieldAlert className="w-4 h-4 text-orange-400" />
-              <span>Important Information</span>
-            </h4>
-            <ul className="space-y-2 text-xs text-slate-400">
-              <li className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                <span>Luggage Charges Extra</span>
-              </li>
-              <li className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
-                <span>Beware of Brokers</span>
-              </li>
-              <li className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                <span>Neither Refundable Nor Transferable</span>
-              </li>
-              <li className="text-slate-400 pt-1 leading-normal">
-                Cancellation Policy: Cancel ticket 24 hours in advance.
-              </li>
-            </ul>
+          <div className={styles.contactActions}>
+            <a href="tel:7488202225" className={styles.callButton}>
+              <Phone size={19} aria-hidden="true" />
+              <span><small>CALL FOR BOOKINGS</small><strong>7488202225</strong></span>
+              <ArrowUpRight size={19} aria-hidden="true" />
+            </a>
+            <a href={directWhatsAppUrl} target="_blank" rel="noopener noreferrer" className={styles.whatsappButton}>
+              <MessageSquare size={19} aria-hidden="true" /><span>WhatsApp us</span><ArrowUpRight size={16} aria-hidden="true" />
+            </a>
           </div>
         </div>
 
-        {/* Copyright */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-          <p>
-            © 2026 <span className="text-white font-bold">Maa Laxmi Travels Gopalganj</span>. All rights reserved. Prop. Raju Kumar Singh (Mo. 7488202225).
-          </p>
+        <div className={styles.mainGrid}>
+          <div className={styles.brandColumn}>
+            <div className={styles.brand}>
+              <Image src="/bus-ticket-logo.png" alt="Maa Laxmi Travels logo" width={58} height={58} className={styles.logo} />
+              <div><p className={styles.brandName}>MAA LAXMI <span>TRAVELS</span></p><p className={styles.devotion}>🙏 जय माता दी</p></div>
+            </div>
+            <p className={styles.brandDescription}>Bringing people and places closer.<br />Daily AC seater & sleeper bus services from Gopalganj.</p>
+            <p className={styles.socialLabel}>Stay connected</p>
+            <div className={styles.socialLinks}>
+              {socialLinks.map((item) => (
+                <a key={item.name} href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Visit Maa Laxmi Travels on ${item.name}`} title={item.name} className={styles.socialLink}>
+                  <span aria-hidden="true">{item.svg}</span><span>{item.name}</span>
+                </a>
+              ))}
+            </div>
+          </div>
 
-          <button
-            onClick={scrollToTop}
-            className="flex items-center space-x-2 bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 rounded-xl border border-slate-700 transition cursor-pointer"
-          >
-            <span>Back to top</span>
-            <ArrowUp className="w-3.5 h-3.5 text-red-400" />
-          </button>
+          <div className={styles.officeColumn}>
+            <h3 className={styles.columnHeading}><MapPin size={17} aria-hidden="true" /> Visit our office</h3>
+            <p className={styles.officeName}>A local team.<br /> A familiar place.</p>
+            <address className={styles.address}>Maa Laxmi Complex, Banjari Pokhara,<br />Shiv Mandir, Gopalganj, Bihar</address>
+            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className={styles.directions}>Find us on Google Maps <ArrowUpRight size={16} aria-hidden="true" /></a>
+            <p className={styles.proprietor}>Proprietor <span>Raju Kumar Singh</span></p>
+          </div>
+
+          <div className={styles.paymentCard}>
+            <div className={styles.paymentHeading}><span className={styles.paymentIcon}><QrCode size={18} aria-hidden="true" /></span><div><h3>Easy UPI payments</h3><p>PhonePe & any UPI app</p></div><span className={styles.upiBadge}>UPI</span></div>
+            <div className={styles.paymentBody}>
+              <button ref={qrButtonRef} type="button" onClick={() => setShowQrModal(true)} className={styles.qrPreview} aria-label="Enlarge payment QR code">
+                <Image src="/maa-laxmi-phonepe-qr.jpg" alt="Maa Laxmi Travels PhonePe payment QR code" width={706} height={990} sizes="120px" className={styles.qrImage} />
+                <span className={styles.enlargeLabel}><Maximize2 size={12} aria-hidden="true" /> Enlarge QR</span>
+              </button>
+              <div className={styles.paymentDetails}>
+                <p className={styles.scanTitle}>Scan to pay</p>
+                <p className={styles.payee}>Maa Laxmi Travels</p>
+                <label htmlFor="footer-upi-id" className={styles.upiLabel}>UPI ID</label>
+                <input id="footer-upi-id" className={styles.upiValue} readOnly value={upiId} onFocus={(event) => event.currentTarget.select()} />
+                <button type="button" onClick={handleCopyUpi} className={styles.copyButton}>
+                  {copyState === "copied" ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}{copyState === "copied" ? "Copied!" : "Copy UPI ID"}
+                </button>
+              </div>
+            </div>
+            <p className={styles.copyStatus} role="status">{copyState === "error" ? "Couldn’t copy. Select the UPI ID above to copy it manually." : copyState === "copied" ? "UPI ID copied to clipboard." : ""}</p>
+          </div>
+        </div>
+
+        <div className={styles.travelInfo}>
+          <h3>Before you travel</h3>
+          <ul>
+            <li><Luggage size={17} aria-hidden="true" /><span>Luggage charges extra</span></li>
+            <li><ShieldAlert size={17} aria-hidden="true" /><span>Beware of brokers</span></li>
+            <li><Ticket size={17} aria-hidden="true" /><span>Tickets are non-refundable<br className={styles.desktopBreak} /> and non-transferable</span></li>
+            <li><Clock3 size={17} aria-hidden="true" /><span>Cancel tickets at least<br className={styles.desktopBreak} /> 24 hours in advance</span></li>
+          </ul>
+        </div>
+
+        <div className={styles.bottomBar}>
+          <p>© 2026 <span>Maa Laxmi Travels Gopalganj.</span> All rights reserved.</p>
+          <button type="button" onClick={scrollToTop} className={styles.backToTop}>Back to top <span><ArrowUp size={17} aria-hidden="true" /></span></button>
         </div>
       </div>
 
-      {/* QR Code Zoom Modal */}
-      {showQrModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full relative shadow-2xl text-center space-y-4 border border-slate-200">
-            <button
-              onClick={() => setShowQrModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer"
-              aria-label="Close QR Modal"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div>
-              <span className="text-xs font-extrabold text-purple-700 uppercase tracking-wider block">
-                Maa Laxmi Travels Official Payment QR
-              </span>
-              <h3 className="text-lg font-black text-slate-900">Scan & Pay with Any UPI App</h3>
-            </div>
-
-            <div className="relative w-64 h-80 mx-auto bg-white rounded-2xl border border-slate-200 p-2 shadow-inner">
-              <Image
-                src="/maa-laxmi-phonepe-qr.jpg"
-                alt="Maa Laxmi Travels PhonePe UPI QR Code"
-                fill
-                sizes="300px"
-                className="object-contain"
-              />
-            </div>
-
-            <div className="bg-slate-50 border border-slate-200 p-3 rounded-2xl flex items-center justify-between">
-              <div>
-                <span className="text-[10px] text-slate-400 uppercase font-bold block">UPI ID</span>
-                <span className="font-mono font-extrabold text-slate-900 text-sm">{upiId}</span>
-              </div>
-              <button
-                onClick={handleCopyUpi}
-                className="px-3 py-1.5 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shadow-sm cursor-pointer"
-              >
-                {copiedUpi ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <dialog ref={dialogRef} className={styles.qrDialog} aria-labelledby="footer-qr-title" onClose={() => setShowQrModal(false)}>
+        {showQrModal && <div className={styles.modalContent}>
+          <button type="button" autoFocus onClick={() => setShowQrModal(false)} className={styles.closeModal} aria-label="Close payment QR code"><X size={20} /></button>
+          <p className={styles.modalEyebrow}>MAA LAXMI TRAVELS</p>
+          <h2 id="footer-qr-title">Scan & pay</h2>
+          <p className={styles.modalDescription}>Use PhonePe or any UPI app.</p>
+          <div className={styles.modalQr}><Image src="/maa-laxmi-phonepe-qr.jpg" alt="Maa Laxmi Travels payment QR code, UPI ID Q130365640@ybl" fill sizes="300px" className={styles.modalQrImage} /></div>
+          <div className={styles.modalCopyRow}><span><small>UPI ID</small><strong>{upiId}</strong></span><button type="button" onClick={handleCopyUpi} className={styles.copyButton}>{copyState === "copied" ? <Check size={15} /> : <Copy size={15} />}{copyState === "copied" ? "Copied!" : "Copy"}</button></div>
+          <p className={styles.modalStatus} role="status">{copyState === "error" ? "Couldn’t copy. Copy the UPI ID manually." : copyState === "copied" ? "UPI ID copied to clipboard." : ""}</p>
+        </div>}
+      </dialog>
     </footer>
   );
 };

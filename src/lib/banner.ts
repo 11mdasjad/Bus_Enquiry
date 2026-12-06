@@ -27,6 +27,8 @@ function normalizeBannerConfig(parsedData: any): BannerConfig {
     const validBanners: BannerItem[] = parsedData.banners.map((b: any, index: number) => ({
       id: b.id || `banner-${index + 1}`,
       imageUrl: b.imageUrl || defaultBanners[index % defaultBanners.length]?.imageUrl || "/maa-laxmi-travels-banner.png",
+      mobileImageUrl: typeof b.mobileImageUrl === "string" ? b.mobileImageUrl : undefined,
+      imageFit: b.imageFit === "contain" ? "contain" : "cover",
       heading: b.heading || "Book Your Bus Journey",
       description: b.description || "Daily AC Seater & Sleeper Bus Services.",
       buttonText: b.buttonText || "Book Ticket",

@@ -1,11 +1,27 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Phone, MessageSquare } from "lucide-react";
 
 export const Header: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const updateHeight = () => document.documentElement.style.setProperty(
+      "--site-header-height", `${header.getBoundingClientRect().height}px`
+    );
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--site-header-height");
+    };
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -22,7 +38,8 @@ export const Header: React.FC = () => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
+      ref={headerRef}
+      className={`sticky top-0 left-0 right-0 z-40 transition-all duration-300 ${
         scrolled
           ? "bg-white/95 backdrop-blur-md shadow-md py-2 border-b border-slate-200"
           : "bg-white/90 backdrop-blur-md py-2.5 text-slate-900 border-b border-slate-200"

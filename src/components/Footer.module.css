@@ -1,0 +1,143 @@
+.footer {
+  scroll-margin-top: var(--site-header-height, 90px);
+  position: relative;
+  z-index: 10;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 0% 0%, #24344b 0%, transparent 50%), #101b2c;
+  color: #b5c1d1;
+  border-top: 3px solid #e9b65c;
+}
+.container { width: min(1240px, 100%); margin-inline: auto; padding-inline: 32px; }
+.footer a, .footer button { -webkit-tap-highlight-color: transparent; }
+.footer button { cursor: pointer; }
+.footer a:focus-visible, .footer button:focus-visible, .footer input:focus-visible { outline: 3px solid #f5c875; outline-offset: 4px; }
+.bookingStrip { display: flex; justify-content: space-between; align-items: center; gap: 32px; padding-block: 38px; border-bottom: 1px solid #ffffff17; }
+.eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 10px; letter-spacing: 1.9px; font-weight: 600; color: #e9bd78; }
+.routeDot { width: 6px; height: 6px; border-radius: 50%; background: #e9bd78; box-shadow: 0 0 0 4px #e9bd7814; }
+.bookingTitle { color: #fff; font-size: clamp(25px, 2.6vw, 36px); font-weight: 600; letter-spacing: -1.3px; line-height: 1.3; }
+.bookingTitle span { color: #f3cb8a; }
+.bookingDescription { font-size: 12px; margin-top: 10px; line-height: 1.7; }
+.contactActions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.callButton, .whatsappButton { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; padding: 12px 17px; border-radius: 12px; transition: background 160ms, border-color 160ms; }
+.callButton { background: #f3c681; color: #172234; }
+.callButton:hover { background: #ffdaa0; }
+.callButton small { display: block; font-size: 8px; letter-spacing: 1.2px; font-weight: 700; }
+.callButton strong { display: block; font-size: 18px; font-weight: 700; letter-spacing: .1px; }
+.whatsappButton { border: 1px solid #526c65; color: #b9ebcf; font-size: 12px; font-weight: 600; }
+.whatsappButton:hover { background: #203d35; border-color: #8bd2af; }
+.mainGrid { display: grid; grid-template-columns: 1.04fr .86fr 1.15fr; gap: 40px; padding-block: 36px; align-items: start; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { flex-shrink: 0; border-radius: 13px; padding: 4px; background: white; object-fit: contain; }
+.brandName { font-size: 18px; color: white; font-weight: 800; letter-spacing: .1px; line-height: 1.4; }
+.brandName span { display: block; font-size: 11px; letter-spacing: 4px; font-weight: 500; color: #ccd4df; }
+.devotion { margin-top: 5px; color: #f3cb8a; font-size: 11px; }
+.brandDescription { font-size: 12px; line-height: 1.9; margin-top: 18px; max-width: 290px; }
+.socialLabel { font-size: 10px; letter-spacing: .7px; font-weight: 600; color: #e2e8f1; margin-top: 20px; margin-bottom: 10px; }
+.socialLinks { display: flex; flex-wrap: wrap; gap: 7px; }
+.socialLink { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; border: 1px solid #ffffff21; border-radius: 7px; padding: 8px 9px; font-size: 10px; color: #d2dbe7; transition: background 160ms, color 160ms; }
+.socialLink svg { width: 14px; height: 14px; }
+.socialLink:hover { background: #ffffff0f; color: #f3cb8a; }
+.columnHeading { display: flex; align-items: center; gap: 8px; color: #e9bd78; font-size: 11px; font-weight: 600; margin-bottom: 15px; }
+.officeName { font-size: 20px; color: white; font-weight: 600; letter-spacing: -.4px; line-height: 1.45; }
+.address { margin-top: 12px; font-size: 12px; font-style: normal; line-height: 1.9; }
+.directions { display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; min-height: 30px; color: #f3cb8a; font-size: 11px; font-weight: 500; }
+.directions:hover { text-decoration: underline; text-underline-offset: 4px; }
+.proprietor { border-top: 1px solid #ffffff17; margin-top: 15px; padding-top: 12px; font-size: 10px; }
+.proprietor span { display: block; margin-top: 3px; color: #dce5ef; font-size: 12px; }
+.paymentCard { background: #f7f5f0; border-radius: 18px; padding: 20px; color: #253247; box-shadow: 0 8px 24px #00000012; min-width: 0; }
+.paymentHeading { display: flex; align-items: center; gap: 9px; }
+.paymentHeading h3 { font-size: 14px; font-weight: 700; }
+.paymentHeading p { font-size: 10px; color: #6c7180; margin-top: 2px; }
+.paymentIcon { display: inline-flex; align-items: center; justify-content: center; width: 35px; height: 35px; border-radius: 10px; color: #674391; background: #ebe4f4; flex-shrink: 0; }
+.upiBadge { font-size: 9px; font-weight: 800; color: #49665c; background: #e6ece5; padding: 4px 7px; border-radius: 4px; margin-left: auto; }
+.paymentBody { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 17px; align-items: center; margin-top: 18px; }
+.qrPreview { display: block; border: 1px solid #dadce2; border-radius: 9px; padding: 5px; background: white; overflow: hidden; transition: border-color 160ms; }
+.qrPreview:hover { border-color: #674391; }
+.qrImage { display: block; width: 100%; height: auto; object-fit: contain; }
+.enlargeLabel { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 8px; color: #586175; padding-top: 6px; padding-bottom: 2px; }
+.paymentDetails { min-width: 0; }
+.scanTitle { font-size: 14px; font-weight: 700; }
+.payee { font-size: 10px; color: #6c7180; margin-top: 4px; }
+.upiLabel { display: block; color: #78808f; font-size: 9px; letter-spacing: .9px; margin-top: 17px; margin-bottom: 3px; }
+.upiValue { width: 100%; font-size: 11px; letter-spacing: -.2px; font-weight: 600; color: #253247; background: transparent; border: 0; padding: 0; border-radius: 2px; min-height: 25px; }
+.copyButton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 7px 10px; color: #5b3683; background: #ece6f4; border: 1px solid #dfd4ec; border-radius: 7px; font-size: 10px; font-weight: 600; margin-top: 9px; transition: background 160ms; }
+.copyButton:hover { background: #dfd1ec; }
+.copyStatus { font-size: 10px; line-height: 1.5; color: #5b3683; }
+.copyStatus:not(:empty) { margin-top: 12px; }
+.travelInfo { padding: 20px 0 23px; border-block: 1px solid #ffffff17; }
+.travelInfo h3 { font-size: 10px; text-transform: uppercase; letter-spacing: 1.4px; color: #cdd7e4; font-weight: 600; margin-bottom: 16px; }
+.travelInfo ul { display: grid; grid-template-columns: 1fr .9fr 1.2fr 1.15fr; gap: 24px; }
+.travelInfo li { display: flex; align-items: flex-start; gap: 9px; font-size: 11px; line-height: 1.6; }
+.travelInfo li svg { color: #c4a36f; flex-shrink: 0; margin-top: 1px; }
+.bottomBar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 20px; }
+.bottomBar p { font-size: 10px; line-height: 1.8; color: #93a3b8; }
+.bottomBar p span { color: #d0d9e5; }
+.backToTop { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 10px; color: #d7e0ec; min-height: 40px; }
+.backToTop span { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #ffffff25; transition: background 160ms; }
+.backToTop:hover span { background: #ffffff14; }
+.qrDialog { position: fixed; inset: 0; width: min(380px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; border: 1px solid #e4e7ec; border-radius: 22px; padding: 0; background: #fff; color: #172234; box-shadow: 0 30px 100px #0005; overflow-y: auto; }
+.qrDialog::backdrop { background: #081321c9; backdrop-filter: blur(5px); }
+.modalContent { padding: 25px; }
+.closeModal { position: absolute; right: 14px; top: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: #eef0f4; }
+.closeModal:hover { background: #e0e4eb; }
+.modalEyebrow { color: #674391; font-size: 9px; letter-spacing: 1.2px; font-weight: 700; padding-right: 35px; }
+.modalContent h2 { font-size: 25px; font-weight: 700; margin-top: 6px; }
+.modalDescription { font-size: 12px; color: #697384; margin-top: 4px; }
+.modalQr { position: relative; width: 100%; height: min(350px, 47dvh); margin-top: 18px; }
+.modalQrImage { object-fit: contain; }
+.modalCopyRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; margin-top: 18px; border-radius: 10px; background: #f4f2f8; }
+.modalCopyRow small { display: block; color: #747080; font-size: 9px; }
+.modalCopyRow strong { font-size: 12px; font-weight: 600; }
+.modalCopyRow .copyButton { margin-top: 0; }
+.modalStatus { font-size: 10px; color: #674391; line-height: 1.6; }
+.modalStatus:not(:empty) { margin-top: 10px; }
+@media (max-width: 1100px) {
+  .bookingStrip { align-items: flex-start; }
+  .contactActions { flex-direction: column; align-items: stretch; }
+  .mainGrid { gap: 24px; grid-template-columns: 1fr 1fr; }
+  .paymentCard { grid-column: 1 / -1; }
+  .paymentBody { grid-template-columns: 112px 1fr; }
+  .paymentDetails { max-width: 240px; }
+  .travelInfo ul { grid-template-columns: 1fr 1fr; gap: 20px 32px; }
+  .desktopBreak { display: none; }
+}
+@media (max-width: 640px) {
+  .container { padding-inline: 20px; }
+  .bookingStrip { flex-direction: column; gap: 22px; padding-block: 30px; }
+  .eyebrow { font-size: 9px; letter-spacing: 1.4px; }
+  .bookingTitle { max-width: 300px; font-size: 30px; line-height: 1.3; }
+  .bookingDescription { max-width: 275px; font-size: 12px; }
+  .contactActions { width: 100%; flex-direction: row; gap: 8px; }
+  .callButton, .whatsappButton { gap: 8px; padding: 10px 12px; }
+  .callButton { flex: 1; }
+  .callButton strong { font-size: 15px; }
+  .callButton > svg:last-child, .whatsappButton > svg:last-child { display: none; }
+  .whatsappButton { font-size: 11px; }
+  .mainGrid { grid-template-columns: 1fr; gap: 30px; padding-block: 30px; }
+  .brandDescription { max-width: 100%; }
+  .brandName { font-size: 20px; }
+  .socialLink { font-size: 11px; padding: 9px 12px; min-height: 40px; }
+  .officeColumn { padding-top: 24px; border-top: 1px solid #ffffff17; }
+  .officeName { font-size: 19px; }
+  .officeName br { display: none; }
+  .address { font-size: 13px; }
+  .proprietor { border: 0; padding: 0; margin-top: 12px; }
+  .proprietor span { display: inline; margin-left: 8px; }
+  .paymentCard { padding: 20px; }
+  .paymentBody { grid-template-columns: 112px minmax(0, 1fr); gap: 18px; }
+  .travelInfo ul { gap: 18px 16px; }
+  .travelInfo li { font-size: 10px; gap: 7px; }
+  .bottomBar { align-items: flex-start; padding-block: 18px; gap: 16px; }
+  .bottomBar p { max-width: 220px; }
+  .backToTop { font-size: 0; gap: 0; }
+  .backToTop span { width: 40px; height: 40px; }
+}
+@media (max-width: 359px) {
+  .container { padding-inline: 16px; }
+  .contactActions { flex-direction: column; }
+  .paymentCard { padding: 16px; }
+  .paymentBody { grid-template-columns: 94px minmax(0, 1fr); gap: 12px; }
+  .paymentHeading h3 { font-size: 13px; }
+  .upiBadge { display: none; }
+  .socialLink { padding-inline: 9px; }
+}

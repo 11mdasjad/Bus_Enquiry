@@ -37,6 +37,8 @@ export async function POST(req: NextRequest) {
       const banners: BannerItem[] = body.banners.map((b: any, i: number) => ({
         id: b.id || `banner-${Date.now()}-${i}`,
         imageUrl: String(b.imageUrl || ""),
+        mobileImageUrl: String(b.mobileImageUrl || ""),
+        imageFit: b.imageFit === "contain" ? "contain" : "cover",
         heading: String(b.heading || ""),
         description: String(b.description || ""),
         buttonText: String(b.buttonText || "Book Ticket"),

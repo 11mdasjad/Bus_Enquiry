@@ -1,90 +1,54 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { motion } from "framer-motion";
-import {
-  User,
-  Phone,
-  MapPin,
-  Navigation,
-  Calendar,
-  Snowflake,
-  Armchair,
-  Bed,
-  Home,
-  FileText,
-  MessageSquare,
-  AlertCircle,
-  CheckCircle2,
-  Plus,
-  Minus,
-  Sparkles
-} from "lucide-react";
+import { User, Phone, MapPin, Navigation, Calendar, Snowflake, Armchair, Bed, Home, FileText, MessageSquare, AlertCircle, Plus, Minus, ArrowRight, ArrowUpRight, BusFront, Check } from "lucide-react";
 import { bookingFormSchema, BookingFormData, BookingSubmissionData } from "@/types/booking";
+import styles from "./BookingForm.module.css";
 
-interface BookingFormProps {
-  onSuccess: (data: BookingSubmissionData) => void;
+interface BookingFormProps { onSuccess: (data: BookingSubmissionData) => void; }
+
+function Field({ id, label, required = true, error, children, hint }: { id: string; label: string; required?: boolean; error?: string; children: React.ReactNode; hint?: string }) {
+  return <div className={styles.field}>
+    <div className={styles.labelRow}><label htmlFor={id}>{label}{required ? <span className={styles.required}> *</span> : <span className={styles.optional}> Optional</span>}</label>{hint && <span id={`${id}-hint`} className={styles.hint}>{hint}</span>}</div>
+    <div className={`${styles.inputWrap} ${error ? styles.invalid : ""}`}>{children}</div>
+    {error && <p id={`${id}-error`} className={styles.error} role="alert"><AlertCircle size={13} aria-hidden="true" />{error}</p>}
+  </div>;
+}
+
+function SectionHeading({ number, title, description, id }: { number: string; title: string; description: string; id: string }) {
+  return <div className={styles.sectionHeading}><span className={styles.sectionNumber}>{number}</span><div><h3 id={id}>{title}</h3><p>{description}</p></div></div>;
 }
 
 export const BookingForm: React.FC<BookingFormProps> = ({ onSuccess }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const whatsAppNumber = "917488202225";
-
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors },
-  } = useForm<BookingFormData>({
+  const { register, handleSubmit, setValue, control, trigger, formState: { errors } } = useForm<BookingFormData>({
     resolver: zodResolver(bookingFormSchema),
     defaultValues: {
-      fullName: "",
-      mobileNumber: "",
-      pickupLocation: "Gopalganj",
-      destination: "Delhi",
-      journeyDate: todayStr,
-      seaterCount: 1,
-      sleeperCount: 0,
-      busType: "AC Luxury",
-      gender: "Male",
-      pickupAddress: "",
-      additionalNotes: "",
+      fullName: "", mobileNumber: "", pickupLocation: "Gopalganj", destination: "Delhi", journeyDate: todayStr,
+      seaterCount: 1, sleeperCount: 0, busType: "AC Luxury", gender: "Male", pickupAddress: "", additionalNotes: "",
     },
   });
-
-  const selectedGender = watch("gender");
-  const currentSeaterVal = watch("seaterCount");
-  const currentSleeperVal = watch("sleeperCount");
-
-  const seaterDisplay = typeof currentSeaterVal === "number" && !isNaN(currentSeaterVal) ? currentSeaterVal : 0;
-  const sleeperDisplay = typeof currentSleeperVal === "number" && !isNaN(currentSleeperVal) ? currentSleeperVal : 0;
+  const [selectedGender, seaterDisplay = 0, sleeperDisplay = 0, pickupLocation, destination, journeyDate] = useWatch({ control, name: ["gender", "seaterCount", "sleeperCount", "pickupLocation", "destination", "journeyDate"] });
   const totalSeatsSelected = seaterDisplay + sleeperDisplay;
-
-  // Requested Moving Ticker Routes from Gopalganj
-  const popularRoutes = [
-    { from: "Gopalganj", to: "Siliguri" },
-    { from: "Gopalganj", to: "Lucknow" },
-    { from: "Gopalganj", to: "Agra" },
-    { from: "Gopalganj", to: "Delhi" },
-    { from: "Gopalganj", to: "Jaipur" },
-    { from: "Gopalganj", to: "Nagpur" },
-    { from: "Gopalganj", to: "Bangalore" },
-  ];
-
-  // Duplicated list for smooth infinite moving marquee loop
-  const marqueeRoutes = [...popularRoutes, ...popularRoutes];
-
-  const handleRouteSelect = (from: string, to: string) => {
-    setValue("pickupLocation", from, { shouldValidate: true });
-    setValue("destination", to, { shouldValidate: true });
+  const popularRoutes = ["Delhi", "Jaipur", "Siliguri", "Lucknow", "Agra", "Nagpur", "Bangalore"];
+  const dateValue = journeyDate ? new Date(`${journeyDate}T12:00:00`) : null;
+  const formattedDate = dateValue && !Number.isNaN(dateValue.getTime()) ? dateValue.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Choose a date";
+  const fieldA11y = (name: keyof BookingFormData) => ({
+    "aria-invalid": !!errors[name],
+    "aria-describedby": [name === "mobileNumber" ? "mobileNumber-hint" : null, errors[name] ? `${name}-error` : null].filter(Boolean).join(" ") || undefined,
+  });
+  const handleRouteSelect = (to: string) => {
+    setValue("pickupLocation", "Gopalganj", { shouldValidate: true, shouldDirty: true });
+    setValue("destination", to, { shouldValidate: true, shouldDirty: true });
   };
-
+  const handleCountChange = (name: "seaterCount" | "sleeperCount", value: number) => {
+    setValue(name, Math.max(0, Math.min(20, value)), { shouldDirty: true });
+    void trigger(["seaterCount", "sleeperCount"]);
+  };
   const onSubmit = async (data: BookingFormData) => {
     setIsSubmitting(true);
     await new Promise((resolve) => setTimeout(resolve, 600));
@@ -126,482 +90,69 @@ ${data.additionalNotes ? `📝 *Additional Notes / Requests:* ${data.additionalN
   };
 
   return (
-    <section id="booking-form" className="relative -mt-8 sm:-mt-14 z-20 pb-12 sm:pb-16 px-3 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="bg-white rounded-2xl sm:rounded-3xl shadow-xl sm:shadow-2xl border border-slate-200 p-4 sm:p-10 md:p-12 relative overflow-hidden"
-        >
-          {/* Top Banner Accent Line */}
-          <div className="absolute top-0 left-0 right-0 h-2 sm:h-2.5 bg-gradient-to-r from-blue-700 via-red-600 to-orange-500"></div>
+    <section id="booking-form" className={styles.section} aria-labelledby="booking-title">
+      <div className={styles.container}>
+        <header className={styles.heading}>
+          <div><p className={styles.eyebrow}><span /> MAA LAXMI TRAVELS · GOPALGANJ</p><h2 id="booking-title">Let’s plan your <span>next journey.</span></h2><p className={styles.intro}>Choose your route and seats. Share your booking enquiry with us on WhatsApp.</p></div>
+          <div className={styles.coachBadge}><BusFront size={22} aria-hidden="true" /><span>Travel your way<small>AC seater & sleeper coaches</small></span></div>
+        </header>
 
-          {/* Header Info */}
-          <div className="mb-6 sm:mb-8 border-b border-slate-200 pb-5 sm:pb-6">
-            <div className="flex flex-col gap-4">
-              <div className="flex items-start sm:items-center space-x-3">
-                <div className="relative w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-xl overflow-hidden border border-slate-200 p-0.5 bg-white shadow-xs">
-                  <Image
-                    src="/bus-ticket-logo.png"
-                    alt="Bus Ticket Logo"
-                    fill
-                    sizes="48px"
-                    className="object-contain"
-                  />
-                </div>
-                <div>
-                  <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 font-extrabold text-[10px] sm:text-[11px] uppercase mb-1 border border-red-100">
-                    <span>MAA LAXMI TRAVELS GOPALGANJ</span>
-                  </div>
-                  <h2 className="text-xl sm:text-3xl font-black text-slate-900 leading-tight">
-                    Passenger Bus Ticket Booking
-                  </h2>
-                  <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
-                    Fill in details below to book ticket directly on WhatsApp (**7488202225**).
-                  </p>
-                </div>
+        <form onSubmit={handleSubmit(onSubmit)} className={styles.layout} noValidate>
+          <div className={styles.formCard}>
+            <div className={styles.formTopline}><span>Passenger booking details</span><small><span className={styles.required}>*</span> Required fields</small></div>
+
+            <section className={styles.formSection} aria-labelledby="passenger-heading">
+              <SectionHeading number="01" id="passenger-heading" title="Passenger details" description="Tell us who’s travelling." />
+              <div className={styles.twoColumns}>
+                <Field id="fullName" label="Full name" error={errors.fullName?.message}><User aria-hidden="true" /><input id="fullName" autoComplete="name" placeholder="Enter passenger’s full name" {...register("fullName")} {...fieldA11y("fullName")} /></Field>
+                <Field id="mobileNumber" label="Mobile number" hint="10 digits" error={errors.mobileNumber?.message}><Phone aria-hidden="true" /><input id="mobileNumber" type="tel" autoComplete="tel-national" inputMode="numeric" maxLength={10} placeholder="Your mobile number" {...register("mobileNumber", { onChange: (event) => setValue("mobileNumber", event.target.value.replace(/[^0-9]/g, ""), { shouldValidate: true }) })} {...fieldA11y("mobileNumber")} /></Field>
               </div>
+              <fieldset className={styles.genderField}><legend>Gender <span className={styles.required}>*</span></legend><div className={styles.genderOptions}>
+                {(["Male", "Female", "Other"] as const).map((gender) => <label key={gender} className={`${styles.genderOption} ${selectedGender === gender ? styles.genderSelected : ""}`}><input type="radio" value={gender} {...register("gender")} {...fieldA11y("gender")} /><span>{gender}</span>{selectedGender === gender && <Check size={13} aria-hidden="true" />}</label>)}
+              </div>{errors.gender && <p id="gender-error" className={styles.error} role="alert">{errors.gender.message}</p>}</fieldset>
+            </section>
 
-              {/* Continuous Moving Marquee Routes Ticker */}
-              <div className="bg-slate-900 text-white rounded-xl p-2.5 overflow-hidden border border-slate-800 shadow-md">
-                <div className="flex items-center space-x-2">
-                  <div className="flex items-center space-x-1 px-2.5 py-1 bg-red-600 rounded-lg text-[10px] sm:text-xs font-black tracking-wider uppercase shrink-0 shadow-sm">
-                    <Sparkles className="w-3 h-3 text-amber-300 animate-spin-slow" />
-                    <span>POPULAR ROUTES:</span>
-                  </div>
-
-                  {/* Moving Ticker Container */}
-                  <div className="overflow-hidden relative flex-1">
-                    <div className="animate-marquee flex items-center space-x-3">
-                      {marqueeRoutes.map((route, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => handleRouteSelect(route.from, route.to)}
-                          className="text-[11px] sm:text-xs font-bold px-3 py-1 rounded-lg bg-white/10 hover:bg-red-600 text-white border border-white/15 transition cursor-pointer shrink-0 flex items-center space-x-1"
-                        >
-                          <span className="text-orange-400 font-extrabold">{route.from}</span>
-                          <span className="text-slate-300">➔</span>
-                          <span className="text-white font-extrabold">{route.to}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+            <section className={styles.formSection} aria-labelledby="journey-heading">
+              <SectionHeading number="02" id="journey-heading" title="Your journey" description="Choose where and when you’d like to travel." />
+              <div className={styles.popularRoutes}><p>Popular from Gopalganj</p><div>{popularRoutes.map((city) => <button type="button" key={city} aria-pressed={pickupLocation === "Gopalganj" && destination === city} onClick={() => handleRouteSelect(city)} className={styles.routeChip}>{city}<ArrowUpRight size={12} aria-hidden="true" /></button>)}</div></div>
+              <div className={styles.journeyColumns}>
+                <Field id="pickupLocation" label="From" error={errors.pickupLocation?.message}><MapPin aria-hidden="true" /><input id="pickupLocation" placeholder="Boarding city" {...register("pickupLocation")} {...fieldA11y("pickupLocation")} /></Field>
+                <Field id="destination" label="To" error={errors.destination?.message}><Navigation aria-hidden="true" /><input id="destination" placeholder="Destination city" {...register("destination")} {...fieldA11y("destination")} /></Field>
+                <Field id="journeyDate" label="Journey date" error={errors.journeyDate?.message}><Calendar aria-hidden="true" /><input id="journeyDate" type="date" min={todayStr} {...register("journeyDate")} {...fieldA11y("journeyDate")} /></Field>
               </div>
-            </div>
+              <div className={styles.boardingField}><Field id="pickupAddress" label="Boarding point / pickup address" error={errors.pickupAddress?.message}><Home aria-hidden="true" /><textarea id="pickupAddress" rows={2} autoComplete="street-address" placeholder="Add your boarding stop, landmark or full pickup address" {...register("pickupAddress")} {...fieldA11y("pickupAddress")} /></Field></div>
+            </section>
+
+            <section className={styles.formSection} aria-labelledby="seats-heading">
+              <SectionHeading number="03" id="seats-heading" title="Seats & preferences" description="Choose seat or sleeper quantities for your group." />
+              <input type="hidden" {...register("seaterCount", { valueAsNumber: true })} />
+              <input type="hidden" {...register("sleeperCount", { valueAsNumber: true })} />
+              <input type="hidden" {...register("busType")} />
+              <div className={styles.seatGrid}>
+                {([{ name: "seaterCount", label: "Seater", description: "Pushback seats", value: seaterDisplay, Icon: Armchair }, { name: "sleeperCount", label: "Sleeper", description: "Sleeper berths", value: sleeperDisplay, Icon: Bed }] as const).map(({ name, label, description, value, Icon }) => <div key={name} className={styles.seatCard} role="group" aria-labelledby={`${name}-label`} aria-describedby={errors.seaterCount || errors.sleeperCount ? "seat-count-error" : undefined}>
+                  <div className={styles.seatTitle}><span className={styles.seatIcon}><Icon size={19} aria-hidden="true" /></span><div><h4 id={`${name}-label`}>{label}</h4><p>{description}</p></div></div>
+                  <div className={styles.stepper}><button type="button" aria-label={`Remove ${label.toLowerCase()}`} disabled={value === 0} onClick={() => handleCountChange(name, value - 1)}><Minus size={16} aria-hidden="true" /></button><output aria-live="polite" aria-label={`${label} count`}>{value}</output><button type="button" aria-label={`Add ${label.toLowerCase()}`} disabled={value === 20} onClick={() => handleCountChange(name, value + 1)}><Plus size={16} aria-hidden="true" /></button></div>
+                </div>)}
+              </div>
+              {(errors.seaterCount || errors.sleeperCount) && <p id="seat-count-error" className={styles.error} role="alert"><AlertCircle size={14} aria-hidden="true" />{errors.seaterCount?.message || errors.sleeperCount?.message}</p>}
+              <div className={styles.coachNote}><Snowflake size={15} aria-hidden="true" /><span>AC Luxury Coach</span><span className={styles.seatTotal}>{totalSeatsSelected} {totalSeatsSelected === 1 ? "seat / berth" : "seats / berths"} selected</span></div>
+              <Field id="additionalNotes" label="Anything else we should know?" required={false}><FileText aria-hidden="true" /><textarea id="additionalNotes" rows={2} placeholder="Berth preference, luggage details or any special requests" {...register("additionalNotes")} /></Field>
+            </section>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 sm:space-y-8" noValidate>
-            {/* Section 1: Passenger Details */}
-            <div>
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 sm:mb-4 flex items-center gap-2">
-                <User className="w-4 h-4 text-blue-600" />
-                <span>1. Passenger Details</span>
-              </h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                {/* Passenger Name */}
-                <div>
-                  <label htmlFor="fullName" className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-                    Passenger Name <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative rounded-xl shadow-2xs">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <User className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
-                    <input
-                      id="fullName"
-                      type="text"
-                      placeholder="e.g. Raju Kumar Singh"
-                      {...register("fullName")}
-                      className={`w-full pl-10 sm:pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border ${
-                        errors.fullName ? "border-red-400 bg-red-50/20" : "border-slate-300"
-                      } text-slate-900 text-xs sm:text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition placeholder:text-slate-400`}
-                    />
-                  </div>
-                  {errors.fullName && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>{errors.fullName.message}</span>
-                    </p>
-                  )}
-                </div>
-
-                {/* Mobile Number - Strictly 10 Digits Only */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label htmlFor="mobileNumber" className="block text-xs sm:text-sm font-semibold text-slate-700">
-                      Mobile Number <span className="text-red-500">*</span>
-                    </label>
-                    <span className="text-[10px] sm:text-[11px] font-bold text-slate-400">
-                      (10 digits only)
-                    </span>
-                  </div>
-                  <div className="relative rounded-xl shadow-2xs">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <Phone className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
-                    <input
-                      id="mobileNumber"
-                      type="tel"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      maxLength={10}
-                      placeholder="e.g. 7488202225"
-                      {...register("mobileNumber", {
-                        onChange: (e) => {
-                          const sanitized = e.target.value.replace(/[^0-9]/g, "");
-                          setValue("mobileNumber", sanitized, { shouldValidate: true });
-                        },
-                      })}
-                      className={`w-full pl-10 sm:pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border ${
-                        errors.mobileNumber ? "border-red-400 bg-red-50/20" : "border-slate-300"
-                      } text-slate-900 text-xs sm:text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition placeholder:text-slate-400 font-mono tracking-wider`}
-                    />
-                  </div>
-                  {errors.mobileNumber && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>{errors.mobileNumber.message}</span>
-                    </p>
-                  )}
-                </div>
-              </div>
+          <aside className={styles.sidebar} aria-label="Journey summary">
+            <div className={styles.summaryCard}>
+              <div className={styles.summaryTop}><span>YOUR JOURNEY</span><BusFront size={21} aria-hidden="true" /></div>
+              <div className={styles.routeSummary} aria-live="polite" aria-atomic="true"><div><span className={styles.startDot} /><small>FROM</small><strong>{pickupLocation || "Boarding city"}</strong></div><div><span className={styles.endDot} /><small>TO</small><strong>{destination || "Destination city"}</strong></div></div>
+              <dl className={styles.summaryDetails}><div><dt><Calendar size={15} aria-hidden="true" /> Journey date</dt><dd>{formattedDate}</dd></div><div><dt><Armchair size={15} aria-hidden="true" /> Seater</dt><dd>{seaterDisplay} {seaterDisplay === 1 ? "seat" : "seats"}</dd></div><div><dt><Bed size={15} aria-hidden="true" /> Sleeper</dt><dd>{sleeperDisplay} {sleeperDisplay === 1 ? "berth" : "berths"}</dd></div><div><dt><Snowflake size={15} aria-hidden="true" /> Coach</dt><dd>AC Luxury</dd></div></dl>
+              <div className={styles.summaryTotal}><span>Total seats & berths</span><strong aria-live="polite">{totalSeatsSelected.toString().padStart(2, "0")}</strong></div>
+              <button type="submit" disabled={isSubmitting} className={styles.submitButton}><MessageSquare size={18} aria-hidden="true" /><span>{isSubmitting ? "Opening WhatsApp…" : "Continue on WhatsApp"}</span>{!isSubmitting && <ArrowUpRight size={17} aria-hidden="true" />}</button>
+              <p className={styles.submitHint}>Opens a pre-filled message.<br />Review your details before sending.</p>
             </div>
-
-            {/* Section 2: Route & Date of Visit */}
-            <div>
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 sm:mb-4 flex items-center gap-2">
-                <Navigation className="w-4 h-4 text-red-500" />
-                <span>2. Route & Date of Visit</span>
-              </h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-                {/* From */}
-                <div>
-                  <label htmlFor="pickupLocation" className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-                    From <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative rounded-xl shadow-2xs">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600">
-                      <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
-                    <input
-                      id="pickupLocation"
-                      type="text"
-                      placeholder="e.g. Gopalganj"
-                      {...register("pickupLocation")}
-                      className={`w-full pl-10 sm:pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border ${
-                        errors.pickupLocation ? "border-red-400 bg-red-50/20" : "border-slate-300"
-                      } text-slate-900 text-xs sm:text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition placeholder:text-slate-400`}
-                    />
-                  </div>
-                  {errors.pickupLocation && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>{errors.pickupLocation.message}</span>
-                    </p>
-                  )}
-                </div>
-
-                {/* To */}
-                <div>
-                  <label htmlFor="destination" className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-                    To <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative rounded-xl shadow-2xs">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-red-500">
-                      <Navigation className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
-                    <input
-                      id="destination"
-                      type="text"
-                      placeholder="e.g. Delhi"
-                      {...register("destination")}
-                      className={`w-full pl-10 sm:pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border ${
-                        errors.destination ? "border-red-400 bg-red-50/20" : "border-slate-300"
-                      } text-slate-900 text-xs sm:text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition placeholder:text-slate-400`}
-                    />
-                  </div>
-                  {errors.destination && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>{errors.destination.message}</span>
-                    </p>
-                  )}
-                </div>
-
-                {/* Date of Visit / Journey Date */}
-                <div>
-                  <label htmlFor="journeyDate" className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-                    Date of Visit / Journey Date <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative rounded-xl shadow-2xs">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
-                    <input
-                      id="journeyDate"
-                      type="date"
-                      min={todayStr}
-                      {...register("journeyDate")}
-                      className={`w-full pl-10 sm:pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border ${
-                        errors.journeyDate ? "border-red-400 bg-red-50/20" : "border-slate-300"
-                      } text-slate-900 text-xs sm:text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition`}
-                    />
-                  </div>
-                  {errors.journeyDate && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>{errors.journeyDate.message}</span>
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Section 3: Total Seat / Sleeper Count & Bus Preference */}
-            <div className="p-4 sm:p-6 bg-slate-50/80 rounded-xl sm:rounded-2xl border border-slate-200/80 space-y-4 sm:space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
-                <h3 className="text-xs sm:text-sm font-extrabold text-blue-950 uppercase tracking-wider flex items-center gap-2">
-                  <Armchair className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span>3. Total Seat / Sleeper Count & Bus Preference</span>
-                </h3>
-
-                {/* Total Selected Summary Badge */}
-                <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 text-[11px] sm:text-xs font-bold self-start sm:self-auto">
-                  <span>Total: {totalSeatsSelected} Seat(s)</span>
-                  <span className="text-blue-400">•</span>
-                  <span>
-                    ({seaterDisplay} Seat 💺, {sleeperDisplay} Sleeper 🛌)
-                  </span>
-                </div>
-              </div>
-
-              {/* Row 1: Side-by-Side Seater & Sleeper Counter Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                {/* Seater Count Card */}
-                <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
-                  <div className="flex items-center space-x-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
-                      <Armchair className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs sm:text-sm font-bold text-slate-800 block">Total Seat (Seater 💺)</span>
-                      <span className="text-[10px] sm:text-xs text-slate-500">Pushback Seating</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setValue("seaterCount", Math.max(0, seaterDisplay - 1), {
-                          shouldValidate: true,
-                        })
-                      }
-                      className="w-8 h-8 bg-white text-slate-700 hover:bg-blue-600 hover:text-white font-bold rounded-lg transition flex items-center justify-center shadow-2xs active:scale-95 cursor-pointer"
-                    >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="w-7 text-center font-extrabold text-sm sm:text-base text-slate-900">
-                      {seaterDisplay}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setValue("seaterCount", Math.min(20, seaterDisplay + 1), {
-                          shouldValidate: true,
-                        })
-                      }
-                      className="w-8 h-8 bg-white text-slate-700 hover:bg-blue-600 hover:text-white font-bold rounded-lg transition flex items-center justify-center shadow-2xs active:scale-95 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Sleeper Count Card */}
-                <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
-                  <div className="flex items-center space-x-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 border border-red-100 flex items-center justify-center shrink-0">
-                      <Bed className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs sm:text-sm font-bold text-slate-800 block">Total Sleeper (Berths 🛌)</span>
-                      <span className="text-[10px] sm:text-xs text-slate-500">Berths Seating</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setValue("sleeperCount", Math.max(0, sleeperDisplay - 1), {
-                          shouldValidate: true,
-                        })
-                      }
-                      className="w-8 h-8 bg-white text-slate-700 hover:bg-red-600 hover:text-white font-bold rounded-lg transition flex items-center justify-center shadow-2xs active:scale-95 cursor-pointer"
-                    >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="w-7 text-center font-extrabold text-sm sm:text-base text-slate-900">
-                      {sleeperDisplay}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setValue("sleeperCount", Math.min(20, sleeperDisplay + 1), {
-                          shouldValidate: true,
-                        })
-                      }
-                      className="w-8 h-8 bg-white text-slate-700 hover:bg-red-600 hover:text-white font-bold rounded-lg transition flex items-center justify-center shadow-2xs active:scale-95 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-              {errors.seaterCount && (
-                <p className="text-xs text-red-500 flex items-center gap-1 font-medium">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>{errors.seaterCount.message}</span>
-                </p>
-              )}
-
-              {/* Row 2: Bus Type & Gender Selection */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-200/80 pt-4">
-                {/* Bus Type */}
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Bus Type <span className="text-red-500">*</span>
-                  </label>
-                  <div className="w-full py-2.5 px-3 rounded-xl border border-blue-600 bg-blue-50 text-blue-800 font-extrabold flex items-center justify-center space-x-2 shadow-2xs">
-                    <Snowflake className="w-4 h-4 text-blue-600 animate-spin-slow shrink-0" />
-                    <span className="text-xs sm:text-sm">AC Luxury Coach</span>
-                  </div>
-                </div>
-
-                {/* Gender Preference */}
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Gender <span className="text-red-500">*</span>
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    {(["Male", "Female", "Other"] as const).map((gVal) => (
-                      <label
-                        key={gVal}
-                        className={`flex-1 flex items-center justify-center py-2.5 px-2 rounded-xl border cursor-pointer text-xs font-bold transition ${
-                          selectedGender === gVal
-                            ? "border-blue-700 bg-blue-700 text-white shadow-2xs"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          value={gVal}
-                          {...register("gender")}
-                          className="sr-only"
-                        />
-                        <span>{gVal}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Section 4: Boarding Address & Notes */}
-            <div>
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 sm:mb-4 flex items-center gap-2">
-                <Home className="w-4 h-4 text-indigo-600" />
-                <span>4. Boarding Address & Notes</span>
-              </h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                {/* Pickup Address */}
-                <div>
-                  <label htmlFor="pickupAddress" className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-                    Pickup Address / Stop Point <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative rounded-xl shadow-2xs">
-                    <div className="absolute top-3 left-3 text-slate-400 pointer-events-none">
-                      <Home className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
-                    <textarea
-                      id="pickupAddress"
-                      rows={3}
-                      placeholder="e.g. Maa Laxmi Complex, Banjari Pokhara, Shiv Mandir, Gopalganj..."
-                      {...register("pickupAddress")}
-                      className={`w-full pl-10 sm:pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border ${
-                        errors.pickupAddress ? "border-red-400 bg-red-50/20" : "border-slate-300"
-                      } text-slate-900 text-xs sm:text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition placeholder:text-slate-400 resize-none`}
-                    ></textarea>
-                  </div>
-                  {errors.pickupAddress && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>{errors.pickupAddress.message}</span>
-                    </p>
-                  )}
-                </div>
-
-                {/* Additional Notes */}
-                <div>
-                  <label htmlFor="additionalNotes" className="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-                    Additional Notes <span className="text-slate-400 font-normal">(Optional)</span>
-                  </label>
-                  <div className="relative rounded-xl shadow-2xs">
-                    <div className="absolute top-3 left-3 text-slate-400 pointer-events-none">
-                      <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
-                    <textarea
-                      id="additionalNotes"
-                      rows={3}
-                      placeholder="Luggage requirements, lower berth preference, boarding time window..."
-                      {...register("additionalNotes")}
-                      className="w-full pl-10 sm:pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 text-slate-900 text-xs sm:text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition placeholder:text-slate-400 resize-none"
-                    ></textarea>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Direct WhatsApp CTA Button */}
-            <div className="pt-3 sm:pt-4 border-t border-slate-200 text-center">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full sm:w-auto min-w-[280px] sm:min-w-[340px] bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-black text-base sm:text-lg py-3.5 sm:py-4 px-6 sm:px-10 rounded-xl sm:rounded-2xl shadow-xl shadow-emerald-600/30 hover:shadow-emerald-600/40 transition transform active:scale-98 flex items-center justify-center space-x-2.5 mx-auto disabled:opacity-75 disabled:cursor-not-allowed group cursor-pointer"
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="w-5 h-5 border-3 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Opening WhatsApp...</span>
-                  </>
-                ) : (
-                  <>
-                    <MessageSquare className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
-                    <span className="truncate">Book Ticket on WhatsApp (7488202225)</span>
-                  </>
-                )}
-              </button>
-
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-[11px] sm:text-xs text-slate-500 font-semibold">
-                <span className="flex items-center gap-1 text-emerald-600">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Direct WhatsApp Chat
-                </span>
-                <span>•</span>
-                <span>Mo. 7488202225</span>
-                <span>•</span>
-                <span>Instant Ticket Response</span>
-              </div>
-            </div>
-          </form>
-        </motion.div>
+            <div className={styles.nextSteps}><h3>What happens next?</h3><p><span>1</span> Share your enquiry on WhatsApp.</p><p><span>2</span> Our team confirms availability and booking details.</p></div>
+            <a href="tel:7488202225" className={styles.helpLink}><span className={styles.helpIcon}><Phone size={17} aria-hidden="true" /></span><span><small>Need a hand with booking?</small><strong>7488202225</strong></span><ArrowRight size={17} aria-hidden="true" /></a>
+          </aside>
+        </form>
       </div>
     </section>
   );

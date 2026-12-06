@@ -2,27 +2,33 @@
   "banners": [
     {
       "id": "banner-1",
-      "imageUrl": "/maa-laxmi-travels-banner.png",
-      "heading": "Book Your Bus Journey",
-      "description": "Daily AC Seater & Sleeper Bus Services from Gopalganj to All Major Destinations.",
+      "imageUrl": "/banners/jaipur-blue-landscape.png",
+      "mobileImageUrl": "/banners/jaipur-blue-portrait.jpeg",
+      "imageFit": "contain",
+      "heading": "गोपालगंज से जयपुर • शाम 4:00 बजे",
+      "description": "नीली Maa Laxmi Luxury AC Sleeper Coach • प्रतिदिन प्रस्थान • बुकिंग: 7488202225",
       "buttonText": "Book Ticket",
       "buttonLink": "#booking-form",
       "active": true
     },
     {
       "id": "banner-2",
-      "imageUrl": "/maa-laxmi-bus-fleet-banner.jpg",
-      "heading": "Luxury AC Sleeper & Seater Fleet",
-      "description": "Experience Maximum Comfort, Clean Reclining Seats & On-Time Direct Service.",
+      "imageUrl": "/banners/jaipur-yellow-landscape.png",
+      "mobileImageUrl": "/banners/jaipur-yellow-portrait.jpeg",
+      "imageFit": "contain",
+      "heading": "गोपालगंज से जयपुर • शाम 4:00 बजे",
+      "description": "पीली Maa Laxmi Luxury AC Sleeper Coach • प्रतिदिन प्रस्थान • बुकिंग: 7488202225",
       "buttonText": "Reserve Seat",
       "buttonLink": "#booking-form",
       "active": true
     },
     {
       "id": "banner-3",
-      "imageUrl": "/volvo-bus-hero.png",
-      "heading": "Daily Express Routes & Fast Travel",
-      "description": "Connecting Gopalganj to Delhi, Varanasi, Siliguri, Lucknow, Agra, Jaipur & More.",
+      "imageUrl": "/banners/maa-laxmi-routes-landscape.png",
+      "mobileImageUrl": "/banners/maa-laxmi-routes-portrait.jpeg",
+      "imageFit": "contain",
+      "heading": "माँ लक्ष्मी ट्रैवल्स • दिल्ली और जयपुर",
+      "description": "गोपालगंज से डेली शाम 5:00 बजे • प्रमुख स्टॉप: बनारस, सिलीगुड़ी, कोलकाता, लखनऊ, आगरा, दिल्ली, जयपुर • बुकिंग: 7488202225",
       "buttonText": "Enquire Routes",
       "buttonLink": "#booking-form",
       "active": true

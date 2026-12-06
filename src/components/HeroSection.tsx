@@ -1,435 +1,221 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Phone,
-  MessageSquare,
-  Sparkles,
-  MapPin,
-  Maximize2,
-  X,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { getImageProps } from "next/image";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { Maximize2, X, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { BannerItem, defaultBanners } from "@/lib/banner-types";
+
+export function BannerArtwork({ banner, fullWidth = false }: { banner: BannerItem; fullWidth?: boolean }) {
+  const common = { alt: banner.heading, fill: true, sizes: "100vw", loading: "eager" as const };
+  const { props } = getImageProps({ ...common, src: banner.imageUrl || "/maa-laxmi-travels-banner.png" });
+  const { props: mobile } = getImageProps({ ...common, src: banner.mobileImageUrl || banner.imageUrl || "/maa-laxmi-travels-banner.png" });
+
+  return (
+    <>
+      {banner.imageFit === "contain" && !fullWidth && (
+        <picture>
+          <source media="(max-width: 767px)" sizes="100vw" srcSet={mobile.srcSet || mobile.src} />
+          <img {...props} alt="" className="object-cover blur-2xl scale-110 opacity-40" />
+        </picture>
+      )}
+      <picture>
+        <source media="(max-width: 767px)" sizes="100vw" srcSet={mobile.srcSet || mobile.src} />
+        {/* getImageProps supplies the optimized responsive image attributes. */}
+        <img
+          {...props}
+          alt={banner.heading}
+          style={fullWidth ? { ...props.style, position: "relative", inset: "auto", width: "100%", height: "auto" } : props.style}
+          className={`banner-artwork ${banner.imageFit === "contain" ? "banner-artwork-contain" : ""} ${fullWidth ? "banner-artwork-fullwidth" : ""}`}
+        />
+      </picture>
+    </>
+  );
+}
 
 export const HeroSection: React.FC = () => {
   const [banners, setBanners] = useState<BannerItem[]>(defaultBanners);
-  const [showBanner, setShowBanner] = useState<boolean>(true);
-  const [autoPlayInterval, setAutoPlayInterval] = useState<number>(3000); // Default 3 seconds
-
-  const [currentIndex, setCurrentIndex] = useState<number>(0);
-  const [direction, setDirection] = useState<number>(1);
-  const [isZoomOpen, setIsZoomOpen] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-
-  const fetchBannerData = async () => {
-    try {
-      const res = await fetch("/api/banner", { cache: "no-store" });
-      const data = await res.json();
-      if (data.success) {
-        if (typeof data.showBanner === "boolean") {
-          setShowBanner(data.showBanner);
-        }
-        if (typeof data.autoPlayInterval === "number" && data.autoPlayInterval > 0) {
-          setAutoPlayInterval(data.autoPlayInterval);
-        }
-
-        // Get active banners list or fallback to defaultBanners
-        const loadedBanners: BannerItem[] =
-          Array.isArray(data.banners) && data.banners.length > 0
-            ? data.banners
-            : defaultBanners;
-
-        const activeOnly = loadedBanners.filter((b) => b.active);
-        setBanners(activeOnly.length > 0 ? activeOnly : loadedBanners);
-      }
-    } catch (err) {
-      console.error("Failed to fetch banner data in HeroSection:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const [showBanner, setShowBanner] = useState(true);
+  const [autoPlayInterval, setAutoPlayInterval] = useState(3000);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const expandRef = useRef<HTMLButtonElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    fetchBannerData();
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch("/api/banner", { cache: "no-store", signal: controller.signal });
+        const data = await response.json();
+        if (data.success) {
+          if (typeof data.showBanner === "boolean") setShowBanner(data.showBanner);
+          if (typeof data.autoPlayInterval === "number" && data.autoPlayInterval > 0) setAutoPlayInterval(data.autoPlayInterval);
+          if (Array.isArray(data.banners)) setBanners(data.banners);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) console.error("Failed to load banners:", error);
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
   }, []);
 
-  // Filter active banners
-  const activeBanners = banners.filter((b) => b.active);
-  const totalSlides = activeBanners.length > 0 ? activeBanners.length : 1;
+  const activeBanners = banners.filter((banner) => banner.active);
+  const totalSlides = activeBanners.length;
+  const slideIndex = currentIndex % Math.max(totalSlides, 1);
+  const currentBanner = activeBanners[slideIndex] || defaultBanners[0];
+  const isPoster = currentBanner.imageFit === "contain";
+  const nextSlide = useCallback(() => setCurrentIndex((index) => (index + 1) % Math.max(totalSlides, 1)), [totalSlides]);
+  const prevSlide = useCallback(() => setCurrentIndex((index) => (index - 1 + totalSlides) % Math.max(totalSlides, 1)), [totalSlides]);
+  const playing = !isLoading && showBanner && !isZoomOpen && !isPaused && !isInteracting && !reducedMotion && totalSlides > 1;
 
-  // Slide navigation helpers
-  const nextSlide = useCallback(() => {
-    setDirection(1);
-    setCurrentIndex((prev) => (prev + 1) % totalSlides);
-  }, [totalSlides]);
-
-  const prevSlide = useCallback(() => {
-    setDirection(-1);
-    setCurrentIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
-  }, [totalSlides]);
-
-  const goToSlide = (index: number) => {
-    setDirection(index > currentIndex ? 1 : -1);
-    setCurrentIndex(index);
-  };
-
-  // Guaranteed 3-second automatic slider mechanism
   useEffect(() => {
-    if (isLoading || !showBanner || isZoomOpen || totalSlides <= 1) {
-      if (timerRef.current) clearInterval(timerRef.current);
-      return;
-    }
+    if (!playing) return;
+    const timer = setTimeout(nextSlide, autoPlayInterval);
+    return () => clearTimeout(timer);
+  }, [playing, currentIndex, autoPlayInterval, nextSlide]);
 
-    timerRef.current = setInterval(() => {
-      nextSlide();
-    }, autoPlayInterval);
-
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isZoomOpen || !dialog) return;
+    const expandButton = expandRef.current;
+    dialog.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+      expandButton?.focus({ preventScroll: true });
     };
-  }, [isLoading, showBanner, isZoomOpen, totalSlides, autoPlayInterval, nextSlide]);
+  }, [isZoomOpen]);
 
-  if (!isLoading && (!showBanner || activeBanners.length === 0)) {
-    return null;
-  }
-
-  const currentBanner = activeBanners[currentIndex] || activeBanners[0] || defaultBanners[0];
+  if (!isLoading && (!showBanner || totalSlides === 0)) return null;
 
   const handleButtonClick = (link: string) => {
+    setIsZoomOpen(false);
     if (link.startsWith("#")) {
-      const targetId = link.substring(1);
-      const el = document.getElementById(targetId);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth" });
-        setTimeout(() => {
-          const input = document.getElementById("fullName");
-          if (input) input.focus();
-        }, 400);
+      document.getElementById(link.slice(1))?.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth" });
+      if (link === "#booking-form") {
+        setTimeout(() => document.getElementById("fullName")?.focus({ preventScroll: true }), 450);
       }
     } else {
       window.location.href = link;
     }
   };
 
-  // Framer Motion slide variants
-  const slideVariants = {
-    enter: (dir: number) => ({
-      x: dir > 0 ? "100%" : "-100%",
-      opacity: 0,
-      scale: 0.98,
-    }),
-    center: {
-      x: 0,
-      opacity: 1,
-      scale: 1,
-      transition: {
-        x: { type: "spring" as const, stiffness: 300, damping: 30 },
-        opacity: { duration: 0.3 },
-        scale: { duration: 0.3 },
-      },
-    },
-    exit: (dir: number) => ({
-      x: dir > 0 ? "-100%" : "100%",
-      opacity: 0,
-      scale: 0.98,
-      transition: {
-        x: { type: "spring" as const, stiffness: 300, damping: 30 },
-        opacity: { duration: 0.3 },
-      },
-    }),
+  const navigateWithKeys = (event: React.KeyboardEvent) => {
+    if (event.key === "ArrowLeft") { event.preventDefault(); prevSlide(); }
+    if (event.key === "ArrowRight") { event.preventDefault(); nextSlide(); }
   };
 
   return (
-    <section className="relative pt-24 pb-8 sm:pt-32 sm:pb-12 bg-slate-950 text-white border-b border-slate-800 overflow-hidden select-none">
-      {/* Background Radial Glow */}
-      <div className="absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-red-900/30 via-slate-950 to-slate-950"></div>
-
-      <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-        
-        {/* Continuous Scrolling Marquee Announcement Strip */}
-        <div className="w-full overflow-hidden bg-gradient-to-r from-red-700 via-red-600 to-orange-600 rounded-2xl py-2 px-3 border border-red-500/50 shadow-xl relative">
-          <motion.div
-            animate={{ x: ["0%", "-50%"] }}
-            transition={{
-              repeat: Infinity,
-              duration: 12,
-              ease: "linear",
-            }}
-            className="flex whitespace-nowrap space-x-6 text-white text-xs sm:text-sm font-black tracking-wide"
-          >
-            <div className="flex items-center space-x-4 shrink-0">
-              <span className="flex items-center gap-1.5 text-amber-300">
-                <Sparkles className="w-4 h-4" />
-                <span>🙏 !! जय माता दी !!</span>
+    <>
+      <section
+        className={`banner-hero bg-slate-950 text-white ${isPoster ? "banner-hero-poster" : ""}`}
+        aria-label="Maa Laxmi Travels banners"
+        aria-roledescription="carousel"
+        onKeyDown={navigateWithKeys}
+        onFocusCapture={(event) => {
+          if (!(event.target as HTMLElement).closest("[data-carousel-playback]")) setIsInteracting(true);
+        }}
+        onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setIsInteracting(false); }}
+      >
+        <div className="banner-announcement bg-gradient-to-r from-red-700 via-red-600 to-orange-600">
+          <div className="animate-marquee gap-10 px-4 text-[11px] sm:text-xs font-bold tracking-wide">
+            {[0, 1].map((copy) => (
+              <span key={copy} aria-hidden={copy === 1 ? true : undefined}>
+                🙏 !! जय माता दी !! &nbsp; • &nbsp; MAA LAXMI TRAVELS GOPALGANJ &nbsp; • &nbsp; DAILY AC SEATER & SLEEPER BUS SERVICES &nbsp; • &nbsp; BOOKING: 7488202225
               </span>
-              <span>•</span>
-              <span className="uppercase tracking-wider">MAA LAXMI TRAVELS GOPALGANJ</span>
-              <span>•</span>
-              <span>DAILY AC SEATER & SLEEPER BUS SERVICES TO ALL DESTINATIONS</span>
-              <span>•</span>
-              <span className="text-amber-300 font-extrabold">BOOKING: 7488202225</span>
-              <span>•</span>
-            </div>
-
-            {/* Duplicate block for 100% seamless infinite marquee looping */}
-            <div className="flex items-center space-x-4 shrink-0">
-              <span className="flex items-center gap-1.5 text-amber-300">
-                <Sparkles className="w-4 h-4" />
-                <span>🙏 !! जय माता दी !!</span>
-              </span>
-              <span>•</span>
-              <span className="uppercase tracking-wider">MAA LAXMI TRAVELS GOPALGANJ</span>
-              <span>•</span>
-              <span>DAILY AC SEATER & SLEEPER BUS SERVICES TO ALL DESTINATIONS</span>
-              <span>•</span>
-              <span className="text-amber-300 font-extrabold">BOOKING: 7488202225</span>
-              <span>•</span>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* Dynamic Slide Title & Subtitle */}
-        <div className="text-center max-w-3xl mx-auto space-y-3">
-
-          {/* Animated Heading & Description per slide */}
-          <div className="min-h-[90px] sm:min-h-[110px] flex flex-col justify-center">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentBanner.id || currentIndex}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.3 }}
-                className="space-y-2"
-              >
-                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white uppercase drop-shadow-md">
-                  {currentBanner.heading}
-                </h1>
-
-                <p className="text-xs sm:text-base text-slate-300 font-medium max-w-xl mx-auto">
-                  {currentBanner.description}
-                </p>
-              </motion.div>
-            </AnimatePresence>
+            ))}
           </div>
         </div>
 
-        {/* Carousel Slider Container */}
-        <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-800 bg-slate-900 shadow-2xl group">
-          
-          {/* Top Red Progress Line (Visual 3-second timer bar) */}
-          <div className="h-1.5 w-full bg-slate-950 overflow-hidden relative">
+        <div
+          className="banner-stage relative overflow-hidden bg-slate-950"
+          onTouchStart={(event) => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; }}
+          onTouchEnd={(event) => {
+            if (!touchStart.current) return;
+            const dx = event.changedTouches[0].clientX - touchStart.current.x;
+            const dy = event.changedTouches[0].clientY - touchStart.current.y;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) nextSlide(); else prevSlide(); }
+            touchStart.current = null;
+          }}
+          onTouchCancel={() => { touchStart.current = null; }}
+        >
+          <AnimatePresence initial={false} mode="popLayout">
             <motion.div
-              key={currentIndex}
-              initial={{ width: "0%" }}
-              animate={{ width: "100%" }}
-              transition={{ duration: autoPlayInterval / 1000, ease: "linear" }}
-              className="h-full bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 shadow-sm"
-            />
-          </div>
+              key={currentBanner.id}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              transition={{ duration: reducedMotion ? 0 : 0.45 }}
+              className={isPoster ? "relative w-full" : "absolute inset-0"}
+              role="group" aria-roledescription="slide" aria-label={`${slideIndex + 1} of ${totalSlides}: ${currentBanner.heading}`}
+            >
+              <BannerArtwork banner={currentBanner} fullWidth={isPoster} />
+            </motion.div>
+          </AnimatePresence>
 
-          {/* Main Slide Image Display */}
-          <div
-            className="relative w-full aspect-[2.35/1] bg-slate-950 min-h-[180px] sm:min-h-[320px] cursor-pointer overflow-hidden"
-            onClick={() => setIsZoomOpen(true)}
-          >
-            <AnimatePresence initial={false} custom={direction} mode="popLayout">
-              <motion.div
-                key={currentBanner.id || currentIndex}
-                custom={direction}
-                variants={slideVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="absolute inset-0 w-full h-full"
-              >
-                <Image
-                  src={currentBanner.imageUrl || "/maa-laxmi-travels-banner.png"}
-                  alt={currentBanner.heading}
-                  fill
-                  priority
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 95vw, 1200px"
-                  className="object-contain object-center transition-transform duration-500 hover:scale-[1.01]"
-                />
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Click to Zoom Overlay */}
-            <div className="absolute inset-0 bg-slate-950/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
-              <span className="px-4 py-2 rounded-xl bg-red-600/90 text-white font-extrabold text-xs sm:text-sm shadow-xl flex items-center space-x-2 border border-red-400 backdrop-blur-xs">
-                <Maximize2 className="w-4 h-4" />
-                <span>Tap / Click to View Full Banner</span>
-              </span>
-            </div>
-
-            {/* Slide Navigation Buttons (Left / Right) */}
-            {totalSlides > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    prevSlide();
-                  }}
-                  aria-label="Previous Slide"
-                  className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-slate-950/80 hover:bg-red-600 text-white border border-slate-700/80 shadow-lg backdrop-blur-md transition transform hover:scale-110 active:scale-95 cursor-pointer opacity-90 sm:opacity-0 group-hover:opacity-100"
-                >
-                  <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    nextSlide();
-                  }}
-                  aria-label="Next Slide"
-                  className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-slate-950/80 hover:bg-red-600 text-white border border-slate-700/80 shadow-lg backdrop-blur-md transition transform hover:scale-110 active:scale-95 cursor-pointer opacity-90 sm:opacity-0 group-hover:opacity-100"
-                >
-                  <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
-                </button>
-              </>
+          {!isPoster && <div className="absolute top-3 left-3 sm:top-5 sm:left-6 flex items-center gap-2">
+            <span className="rounded-full bg-slate-950/80 px-4 py-2 text-xs font-bold backdrop-blur-md">{slideIndex + 1} / {totalSlides || 1}</span>
+            {totalSlides > 1 && !reducedMotion && (
+              <button type="button" data-carousel-playback className="banner-icon-button" onClick={() => { setIsPaused(!(isPaused || isInteracting)); setIsInteracting(false); }} aria-label={isPaused || isInteracting ? "Play slideshow" : "Pause slideshow"}>
+                {isPaused || isInteracting ? <Play size={18} /> : <Pause size={18} />}
+              </button>
             )}
-
-            {/* Top Right Counter Badge */}
-            {totalSlides > 1 && (
-              <div className="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-slate-950/80 text-[11px] font-bold text-amber-300 border border-slate-800 backdrop-blur-md">
-                {currentIndex + 1} / {totalSlides}
-              </div>
-            )}
+          </div>}
+          {!isPoster && <button ref={expandRef} type="button" onClick={() => setIsZoomOpen(true)} className="banner-icon-button absolute right-3 top-3 sm:right-6 sm:top-5" aria-label="View full banner">
+            <Maximize2 size={20} />
+          </button>}
+          {!isPoster && totalSlides > 1 && (
+            <>
+              <button type="button" onClick={prevSlide} aria-label="Previous slide" className="banner-icon-button absolute left-3 sm:left-6 top-1/2 -translate-y-1/2"><ChevronLeft /></button>
+              <button type="button" onClick={nextSlide} aria-label="Next slide" className="banner-icon-button absolute right-3 sm:right-6 top-1/2 -translate-y-1/2"><ChevronRight /></button>
+            </>
+          )}
+          <div className="absolute bottom-0 inset-x-0 h-1 bg-white/10" aria-hidden="true">
+            {playing && <motion.div key={`${currentIndex}-${playing}`} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: autoPlayInterval / 1000, ease: "linear" }} className="h-full origin-left bg-gradient-to-r from-red-500 to-amber-400" />}
           </div>
+        </div>
 
-          {/* Dots Pagination Indicators */}
-          {totalSlides > 1 && (
-            <div className="bg-slate-950/90 py-2.5 flex items-center justify-center space-x-2 border-t border-slate-800/60">
-              {activeBanners.map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => goToSlide(idx)}
-                  aria-label={`Go to slide ${idx + 1}`}
-                  className={`transition-all duration-300 rounded-full cursor-pointer ${
-                    idx === currentIndex
-                      ? "w-8 h-2.5 bg-gradient-to-r from-red-500 to-amber-400 shadow-md shadow-red-600/50"
-                      : "w-2.5 h-2.5 bg-slate-700 hover:bg-slate-500"
-                  }`}
-                />
+        <h1 className="sr-only">{currentBanner.heading}</h1>
+        {!isPoster && <div className="banner-caption">
+          {!isPoster && totalSlides > 1 && (
+            <div className="flex items-center justify-center gap-1 mt-2" aria-label="Choose a banner">
+              {activeBanners.map((banner, index) => (
+                <button key={banner.id} type="button" onClick={() => setCurrentIndex(index)} aria-label={`Go to slide ${index + 1}`} aria-current={slideIndex === index ? "true" : undefined} className="flex h-8 min-w-8 items-center justify-center cursor-pointer">
+                  <span className={`h-1.5 rounded-full transition-all ${slideIndex === index ? "w-8 bg-amber-400" : "w-2 bg-slate-500"}`} />
+                </button>
               ))}
             </div>
           )}
+        </div>}
+      </section>
 
-          {/* Contact Bar & Call-to-action */}
-          <div className="p-3 sm:p-4 bg-slate-900 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-            <div className="flex items-center space-x-2 text-slate-300 text-center sm:text-left">
-              <MapPin className="w-4 h-4 text-red-500 shrink-0" />
-              <span className="font-semibold text-slate-200">
-                Maa Laxmi Complex, Banjari Pokhara, Shiv Mandir • Gopalganj
-              </span>
+      <dialog ref={dialogRef} className="banner-dialog" aria-label="Full banner viewer" onClose={() => setIsZoomOpen(false)} onKeyDown={navigateWithKeys}>
+        {isZoomOpen && (
+          <div className="flex h-full flex-col text-white">
+            <div className="flex items-center justify-between gap-3 p-3 sm:px-6 bg-slate-950">
+              <p className="text-sm font-bold">{currentBanner.heading} <span className="text-amber-400">({slideIndex + 1}/{totalSlides})</span></p>
+              <button type="button" autoFocus onClick={() => setIsZoomOpen(false)} className="banner-icon-button shrink-0" aria-label="Close full banner"><X /></button>
             </div>
-
-            <div className="flex items-center space-x-2.5 w-full sm:w-auto shrink-0">
-              <a
-                href="tel:7488202225"
-                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold transition border border-slate-700 flex items-center justify-center space-x-1.5"
-              >
-                <Phone className="w-3.5 h-3.5 text-red-400" />
-                <span>Call: 7488202225</span>
-              </a>
-
-              <button
-                onClick={() => handleButtonClick(currentBanner.buttonLink)}
-                className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black transition shadow-lg shadow-emerald-950/50 flex items-center justify-center space-x-1.5 cursor-pointer"
-              >
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>{currentBanner.buttonText || "Book Ticket"}</span>
-              </button>
+            <div className="banner-dialog-artwork relative flex-1 min-h-0 overflow-y-auto">
+              <BannerArtwork banner={{ ...currentBanner, imageFit: "contain" }} fullWidth />
+            </div>
+            <div className="flex justify-center items-center gap-3 p-3">
+              {totalSlides > 1 && <button type="button" onClick={prevSlide} aria-label="Previous full banner" className="banner-icon-button"><ChevronLeft /></button>}
+              <button type="button" onClick={() => handleButtonClick(currentBanner.buttonLink)} className="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold cursor-pointer">{currentBanner.buttonText || "Book Ticket"} →</button>
+              {totalSlides > 1 && <button type="button" onClick={nextSlide} aria-label="Next full banner" className="banner-icon-button"><ChevronRight /></button>}
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Lightbox / Fullscreen Zoom Modal */}
-      <AnimatePresence>
-        {isZoomOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-slate-950/95 backdrop-blur-md"
-            onClick={() => setIsZoomOpen(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="relative max-w-5xl w-full bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl p-2 sm:p-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Close Modal Button */}
-              <button
-                onClick={() => setIsZoomOpen(false)}
-                className="absolute top-3 right-3 z-30 p-2 rounded-full bg-slate-800/90 text-slate-300 hover:text-white hover:bg-slate-700 transition cursor-pointer"
-                aria-label="Close modal"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              {/* Banner Full Image */}
-              <div className="relative w-full aspect-[2.35/1] min-h-[220px] sm:min-h-[380px] bg-slate-950 rounded-xl overflow-hidden">
-                <Image
-                  src={currentBanner.imageUrl || "/maa-laxmi-travels-banner.png"}
-                  alt={currentBanner.heading}
-                  fill
-                  sizes="1200px"
-                  className="object-contain object-center"
-                />
-
-                {/* Modal Navigation Buttons */}
-                {totalSlides > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={prevSlide}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-slate-950/80 hover:bg-red-600 text-white border border-slate-700 shadow-xl transition cursor-pointer"
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={nextSlide}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-slate-950/80 hover:bg-red-600 text-white border border-slate-700 shadow-xl transition cursor-pointer"
-                    >
-                      <ChevronRight className="w-5 h-5" />
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {/* Modal Footer Info */}
-              <div className="mt-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm px-2 text-slate-300">
-                <span className="font-extrabold text-amber-400">
-                  🙏 Maa Laxmi Travels • Mo. 7488202225 • www.maalaxmitravels.in
-                </span>
-                <button
-                  onClick={() => {
-                    setIsZoomOpen(false);
-                    handleButtonClick(currentBanner.buttonLink);
-                  }}
-                  className="text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 cursor-pointer"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>{currentBanner.buttonText || "Book Ticket"} ➔</span>
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
         )}
-      </AnimatePresence>
-    </section>
+      </dialog>
+    </>
   );
 };

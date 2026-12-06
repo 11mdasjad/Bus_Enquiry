@@ -77,3 +77,74 @@
 .animate-marquee:hover {
   animation-play-state: paused;
 }
+
+/* Photo slides fill the viewport; posters use their natural full-width height. */
+:root { --site-header-height: 90px; }
+.banner-hero {
+  width: 100%;
+  height: calc(100svh - var(--site-header-height));
+  min-height: 480px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.banner-announcement { overflow: hidden; padding-block: 8px; white-space: nowrap; }
+.banner-stage { touch-action: pan-y; }
+.banner-artwork { object-fit: cover; object-position: center; }
+.banner-artwork-contain { object-fit: contain; }
+.banner-caption { padding: 18px 4vw 8px; background: #020617; }
+.banner-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: white;
+  background: rgb(2 6 23 / 75%);
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 9999px;
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: background 160ms;
+}
+.banner-icon-button:hover { background: #b91c1c; }
+.banner-hero :focus-visible, .banner-dialog :focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+.banner-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border: 0;
+  background: #020617;
+}
+.banner-dialog::backdrop { background: #020617; }
+#booking-form { scroll-margin-top: calc(var(--site-header-height) + 16px); }
+@media (max-width: 767px) {
+  .banner-hero { min-height: 540px; }
+  .banner-caption { padding: 16px 16px max(4px, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .banner-hero { min-height: 420px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-marquee { animation: none; }
+}
+
+/* Let the artwork set the height so no side gutters or cropped text remain. */
+.banner-hero-poster {
+  height: auto;
+  min-height: 0;
+  grid-template-rows: auto auto;
+}
+.banner-artwork-fullwidth {
+  display: block;
+  aspect-ratio: auto 1672 / 941;
+}
+.banner-dialog-artwork { scrollbar-width: thin; }
+@media (max-width: 767px) {
+  .banner-artwork-fullwidth { aspect-ratio: auto 9 / 16; }
+}

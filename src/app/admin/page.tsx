@@ -24,6 +24,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { BannerItem, defaultBanners } from "@/lib/banner-types";
+import { BannerArtwork } from "@/components/HeroSection";
 
 export default function AdminBannerPage() {
   const [banners, setBanners] = useState<BannerItem[]>(defaultBanners);
@@ -40,6 +41,7 @@ export default function AdminBannerPage() {
 
   // Live preview slider state
   const [previewIndex, setPreviewIndex] = useState<number>(0);
+  const [previewMobile, setPreviewMobile] = useState(false);
 
   // Fetch banner configuration
   useEffect(() => {
@@ -121,7 +123,7 @@ export default function AdminBannerPage() {
     );
   };
 
-  const handleFileChange = async (file: File | null) => {
+  const handleFileChange = async (file: File | null, mobile = false) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       showToast("Please select a valid image file", "error");
@@ -129,7 +131,7 @@ export default function AdminBannerPage() {
     }
     try {
       const compressedUrl = await compressImage(file);
-      updateSelectedBanner({ imageUrl: compressedUrl });
+      updateSelectedBanner(mobile ? { mobileImageUrl: compressedUrl } : { imageUrl: compressedUrl });
       showToast("Banner image updated!", "success");
     } catch (err) {
       console.error("Image compression error:", err);
@@ -514,7 +516,7 @@ export default function AdminBannerPage() {
                       <p className="text-sm font-bold text-slate-800">
                         <span className="text-red-600 hover:underline">Click to upload new image</span> or drag and drop
                       </p>
-                      <p className="text-xs text-slate-400 mt-0.5">High quality wide banner (PNG, JPG, WEBP)</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Desktop landscape image • Recommended 1920 × 1080 (PNG, JPG, WEBP)</p>
                     </div>
                     <input
                       ref={fileInputRef}
@@ -538,6 +540,19 @@ export default function AdminBannerPage() {
                       placeholder="/maa-laxmi-travels-banner.png"
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold"
                     />
+                  </div>
+                  <div className="space-y-2 border-t border-slate-100 pt-4">
+                    <label htmlFor="imageFit" className="block text-xs font-bold text-slate-700">Image display (desktop & mobile)</label>
+                    <select id="imageFit" value={selectedBanner.imageFit || "cover"} onChange={(e) => updateSelectedBanner({ imageFit: e.target.value as "cover" | "contain" })} className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm">
+                      <option value="cover">Fill screen (crop edges to fit)</option>
+                      <option value="contain">Show complete poster (preserve all text on both screens)</option>
+                    </select>
+                    <label htmlFor="mobileImageUpload" className="block pt-3 text-xs font-bold text-slate-700">Mobile portrait image (optional)</label>
+                    <p className="text-xs text-slate-500">Recommended 1080 × 1920. Keep the main subject in the center. Without a mobile image, the desktop image is used.</p>
+                    <input id="mobileImageUpload" type="file" accept="image/*" onChange={(e) => { void handleFileChange(e.target.files?.[0] || null, true); e.target.value = ""; }} className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-red-50 file:px-4 file:py-2 file:font-bold file:text-red-700" />
+                    <label htmlFor="mobileImageUrl" className="block text-xs font-bold text-slate-600">Or mobile image URL path</label>
+                    <input id="mobileImageUrl" value={selectedBanner.mobileImageUrl || ""} onChange={(e) => updateSelectedBanner({ mobileImageUrl: e.target.value })} placeholder="/mobile-banner.jpg" className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-xs" />
+                    {selectedBanner.mobileImageUrl && <button type="button" onClick={() => updateSelectedBanner({ mobileImageUrl: "" })} className="text-xs font-bold text-red-600">Remove mobile image</button>}
                   </div>
                 </div>
 
@@ -686,16 +701,13 @@ export default function AdminBannerPage() {
               ) : (
                 <div className="space-y-4">
                   
-                  {/* Slider Preview Container */}
-                  <div className="relative w-full aspect-[2.35/1] rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-inner">
+                  <div className="flex justify-center gap-2" aria-label="Preview screen size">
+                    <button type="button" aria-pressed={!previewMobile} onClick={() => setPreviewMobile(false)} className={`rounded-lg px-4 py-2 text-xs font-bold ${!previewMobile ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300"}`}>Desktop · Landscape</button>
+                    <button type="button" aria-pressed={previewMobile} onClick={() => setPreviewMobile(true)} className={`rounded-lg px-4 py-2 text-xs font-bold ${previewMobile ? "bg-red-600 text-white" : "bg-slate-800 text-slate-300"}`}>Mobile · Portrait</button>
+                  </div>
+                  <div className={`relative w-full mx-auto rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-inner ${previewMobile ? "aspect-[9/16] max-w-[280px]" : "aspect-video"}`}>
                     {banners[previewIndex] ? (
-                      <Image
-                        src={banners[previewIndex].imageUrl || "/maa-laxmi-travels-banner.png"}
-                        alt="Banner Preview"
-                        fill
-                        sizes="500px"
-                        className="object-contain object-center"
-                      />
+                      <BannerArtwork banner={{ ...banners[previewIndex], imageUrl: previewMobile ? banners[previewIndex].mobileImageUrl || banners[previewIndex].imageUrl : banners[previewIndex].imageUrl, mobileImageUrl: undefined }} />
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center text-slate-600 text-xs font-bold">
                         No Image Selected
